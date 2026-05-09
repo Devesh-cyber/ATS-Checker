@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATS Resume Checker</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <h1>ATS Resume Checker</h1>
+      <p>Upload your resume and paste a job description — get an instant ATS compatibility score.</p>
+    </header>
+
+    <!-- Input form -->
+    <div class="card">
+      <form method="POST" action="/analyze" enctype="multipart/form-data">
+
+        <div class="input-grid">
+
+          <!-- File upload -->
+          <div>
+            <label for="resume_file">Resume file</label>
+            <div class="upload-box" id="upload-box" onclick="document.getElementById('resume_file').click()">
+              <input
+                type="file"
+                name="resume_file"
+                id="resume_file"
+                accept=".pdf,.docx"
+                required
+                style="display:none"
+                onchange="handleFileChange(this)"
+              />
+              <div id="upload-placeholder">
+                <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color:#aaa;margin-bottom:8px">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L8 8m4-4 4 4M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1"/>
+                </svg>
+                <p style="font-size:0.85rem;color:#888;margin:0">Click to upload <strong>.pdf</strong> or <strong>.docx</strong></p>
+              </div>
+              <div id="upload-selected" style="display:none">
+                <svg width="24" height="24" fill="none" stroke="#1D9E75" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:6px">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p id="selected-name" style="font-size:0.85rem;color:#1D9E75;margin:0;font-weight:500"></p>
+                <p style="font-size:0.75rem;color:#888;margin:4px 0 0">Click to change file</p>
+              </div>
+            </div>
+
+            {% if filename %}
+            <p style="font-size:0.78rem;color:#1D9E75;margin-top:6px">Last upload: {{ filename }}</p>
+            {% endif %}
+          </div>
+
+          <!-- Job description -->
+          <div>
+            <label for="job_description">Job description</label>
+            <textarea
+              name="job_description"
+              id="job_description"
+              placeholder="Paste the full job description here…"
+              required
+            >{{ job_description or '' }}</textarea>
+          </div>
+
+        </div>
+
+        <button class="btn" type="submit">Analyze resume</button>
+      </form>
+    </div>
+
+    <!-- Error -->
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <!-- Result -->
+    {% if result %}
+    {% set score = result.score %}
+    {% set sc_class = 'score-good' if score >= 70 else ('score-mid' if score >= 45 else 'score-low') %}
+
+    <div class="result-card">
+
+      <div class="score-row">
+        <div class="score-circle {{ sc_class }}">
+          <span class="num">{{ score }}</span>
+          <span class="lbl">ATS score</span>
+        </div>
+        <div>
+          <div class="verdict">{{ result.verdict }}</div>
+          <div class="summary">{{ result.summary }}</div>
+        </div>
+      </div>
+
+      <div class="section-title">Score breakdown</div>
+
+      {% set sections = [
+        ("Keyword match",        result.sections.keyword_match),
+        ("Skills match",         result.sections.skills_match),
+        ("Experience relevance", result.sections.experience_relevance),
+        ("Formatting quality",   result.sections.formatting_quality)
+      ] %}
+
+      {% for label, val in sections %}
+      {% set color = '#1D9E75' if val >= 70 else ('#BA7517' if val >= 45 else '#E24B4A') %}
+      <div class="bar-row">
+        <span>{{ label }}</span>
+        <div class="bar-bg">
+          <div class="bar-fill" style="width: {{ val }}%; background: {{ color }};"></div>
+        </div>
+        <span class="bar-val">{{ val }}</span>
+      </div>
+      {% endfor %}
+
+      {% if result.matched_keywords %}
+      <div class="section-title">Matched keywords</div>
+      <div class="kw-row">
+        {% for kw in result.matched_keywords %}
+        <span class="badge badge-green">✓ {{ kw }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if result.missing_keywords %}
+      <div class="section-title">Missing keywords</div>
+      <div class="kw-row">
+        {% for kw in result.missing_keywords %}
+        <span class="badge badge-red">✗ {{ kw }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if result.suggestions %}
+      <div class="section-title">Suggestions to improve</div>
+      <ul class="tip-list">
+        {% for tip in result.suggestions %}
+        <li>{{ tip }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+    </div>
+    {% endif %}
+
+  </div>
+
+  <script>
+    function handleFileChange(input) {
+      const placeholder = document.getElementById('upload-placeholder');
+      const selected = document.getElementById('upload-selected');
+      const nameEl = document.getElementById('selected-name');
+      if (input.files && input.files[0]) {
+        placeholder.style.display = 'none';
+        selected.style.display = 'block';
+        nameEl.textContent = input.files[0].name;
+      }
+    }
+  </script>
+</body>
+</html>

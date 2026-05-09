@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-dotenv
+google-generativeai
+python-multipart
+jinja2
+aiofiles
+python-docx
+pymupdf
+groq
